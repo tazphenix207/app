@@ -1,0 +1,5 @@
+# Failles dans des bibliothèques Go compilées dans l'image amont podinfo 6.17.0.
+# Déni de service uniquement ; correctif à venir dans une version amont.
+# Exception temporaire du lab, à réévaluer avant l'expiration.
+CVE-2026-116587 exp:2027-01-15
+CVE-2026-78661 exp:2027-01-15

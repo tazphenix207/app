@@ -32,8 +32,8 @@ jobs:
           tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
       - name: Analyse de vulnérabilités (bloque sur HIGH ou CRITICAL)
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image \
-            --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed \
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD":/work:ro aquasec/trivy:latest image \
+            --ignorefile /work/.trivyignore --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed \
             ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
 
   update-dev:
