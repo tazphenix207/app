@@ -1,0 +1,54 @@
+name: ci
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: ci-main
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/podinfo-lab
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: VERSION=${{ steps.meta.outputs.tag }}
+          tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+      - name: Analyse de vulnérabilités (bloque sur HIGH ou CRITICAL)
+        run: |
+          docker run --rm aquasec/trivy:latest image \
+            --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed \
+            ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+
+  update-dev:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/platform-config
+          token: ${{ secrets.CONFIG_REPO_TOKEN }}
+      - name: Écrire le nouveau tag dans l'overlay dev
+        run: |
+          cd apps/podinfo/overlays/dev
+          kustomize edit set image \
+            ghcr.io/stefanprodan/podinfo=${{ env.IMAGE }}:${{ needs.build.outputs.tag }}
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add . && git commit -m "dev: podinfo-lab ${{ needs.build.outputs.tag }}" && git push
