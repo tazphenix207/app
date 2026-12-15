@@ -32,7 +32,7 @@ jobs:
           tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
       - name: Analyse de vulnérabilités (bloque sur HIGH ou CRITICAL)
         run: |
-          docker run --rm aquasec/trivy:latest image \
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image \
             --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed \
             ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
 
