@@ -3,3 +3,12 @@
 # Exception temporaire du lab, à réévaluer avant l'expiration.
 CVE-2026-116587 exp:2027-01-15
 CVE-2026-78661 exp:2027-01-15
+# Failles de la bibliothèque standard Go et de golang.org/x/net compilées dans l'image amont podinfo
+# (6.17.0 : Go 1.27.3 ; 7.0.0 : Go 1.27.4, donc non corrigées non plus). Corrigées en Go 1.27.5 et x/net 0.64.0,
+# mais non corrigeables chez nous : exception temporaire, à lever dès qu'une version amont reconstruite existe.
+CVE-2026-97044 exp:2027-01-19
+CVE-2026-97047 exp:2027-01-19
+CVE-2026-97048 exp:2027-01-19
+CVE-2026-97049 exp:2027-01-19
+CVE-2026-97050 exp:2027-01-19
+CVE-2026-97053 exp:2027-01-19
