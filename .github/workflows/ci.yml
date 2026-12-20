@@ -5,6 +5,7 @@ on:
 permissions:
   contents: read
   packages: write
+  id-token: write
 concurrency:
   group: ci-main
   cancel-in-progress: false
@@ -27,6 +28,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
+        id: push
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -41,6 +43,20 @@ jobs:
           docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD -v "$PWD":/work:ro aquasec/trivy:latest image \
             --ignorefile /work/.trivyignore --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed \
             ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+      - uses: sigstore/cosign-installer@v3
+      - name: Signer l'image par son condensé (jamais par un tag)
+        run: cosign sign --yes ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
+      - name: Générer le SBOM
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD aquasec/trivy:latest image --format spdx-json \
+            ${{ env.IMAGE }}@${{ steps.push.outputs.digest }} > sbom.spdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.spdx.json
 
   update-dev:
     needs: build
